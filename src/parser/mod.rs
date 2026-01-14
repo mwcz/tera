@@ -22,6 +22,8 @@ mod whitespace;
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod sizes;
 
 use self::ast::*;
 pub use self::whitespace::remove_whitespace;
@@ -203,7 +205,7 @@ fn parse_string_concat(pair: Pair<Rule>) -> TeraResult<ExprVal> {
                     values.push(ExprVal::String(current_str));
                     current_str = String::new();
                 }
-                values.push(ExprVal::FunctionCall(parse_fn_call(p)?))
+                values.push(ExprVal::FunctionCall(Box::new(parse_fn_call(p)?)))
             }
             _ => unreachable!("Got {:?} in parse_string_concat", p),
         };
@@ -218,14 +220,14 @@ fn parse_string_concat(pair: Pair<Rule>) -> TeraResult<ExprVal> {
         values.push(ExprVal::String(current_str));
     }
 
-    Ok(ExprVal::StringConcat(StringConcat { values }))
+    Ok(ExprVal::StringConcat(Box::new(StringConcat { values })))
 }
 
 fn parse_basic_expression(pair: Pair<Rule>) -> TeraResult<ExprVal> {
     let primary = |pair| parse_basic_expression(pair);
 
     let infix = |lhs: TeraResult<ExprVal>, op: Pair<Rule>, rhs: TeraResult<ExprVal>| {
-        Ok(ExprVal::Math(MathExpr {
+        Ok(ExprVal::Math(Box::new(MathExpr {
             lhs: Box::new(Expr::new(lhs?)),
             operator: match op.as_rule() {
                 Rule::op_plus => MathOperator::Add,
@@ -236,7 +238,7 @@ fn parse_basic_expression(pair: Pair<Rule>) -> TeraResult<ExprVal> {
                 _ => unreachable!(),
             },
             rhs: Box::new(Expr::new(rhs?)),
-        }))
+        })))
     };
 
     let expr = match pair.as_rule() {
@@ -257,14 +259,14 @@ fn parse_basic_expression(pair: Pair<Rule>) -> TeraResult<ExprVal> {
             "False" => ExprVal::Bool(false),
             _ => unreachable!(),
         },
-        Rule::test => ExprVal::Test(parse_test(pair)?),
+        Rule::test => ExprVal::Test(Box::new(parse_test(pair)?)),
         Rule::test_not => {
             let mut test = parse_test(pair)?;
             test.negated = true;
-            ExprVal::Test(test)
+            ExprVal::Test(Box::new(test))
         }
-        Rule::fn_call => ExprVal::FunctionCall(parse_fn_call(pair)?),
-        Rule::macro_call => ExprVal::MacroCall(parse_macro_call(pair)?),
+        Rule::fn_call => ExprVal::FunctionCall(Box::new(parse_fn_call(pair)?)),
+        Rule::macro_call => ExprVal::MacroCall(Box::new(parse_macro_call(pair)?)),
         Rule::dotted_square_bracket_ident => ExprVal::Ident(pair.as_str().to_string()),
         Rule::basic_expr => MATH_CLIMBER.climb(pair.into_inner(), primary, infix)?,
         _ => unreachable!("Got {:?} in parse_basic_expression: {}", pair.as_rule(), pair.as_str()),
@@ -353,11 +355,11 @@ fn parse_in_condition(pair: Pair<Rule>) -> TeraResult<Expr> {
         };
     }
 
-    Ok(Expr::new(ExprVal::In(In {
+    Ok(Expr::new(ExprVal::In(Box::new(In {
         lhs: Box::new(lhs.unwrap()),
         rhs: Box::new(rhs.unwrap()),
         negated,
-    })))
+    }))))
 }
 
 /// A basic expression with optional filters with prece
@@ -365,7 +367,7 @@ fn parse_comparison_val(pair: Pair<Rule>) -> TeraResult<Expr> {
     let primary = |pair| parse_comparison_val(pair);
 
     let infix = |lhs: TeraResult<Expr>, op: Pair<Rule>, rhs: TeraResult<Expr>| {
-        Ok(Expr::new(ExprVal::Math(MathExpr {
+        Ok(Expr::new(ExprVal::Math(Box::new(MathExpr {
             lhs: Box::new(lhs?),
             operator: match op.as_rule() {
                 Rule::op_plus => MathOperator::Add,
@@ -376,7 +378,7 @@ fn parse_comparison_val(pair: Pair<Rule>) -> TeraResult<Expr> {
                 _ => unreachable!(),
             },
             rhs: Box::new(rhs?),
-        })))
+        }))))
     };
 
     let expr = match pair.as_rule() {
@@ -391,7 +393,7 @@ fn parse_comparison_expression(pair: Pair<Rule>) -> TeraResult<Expr> {
     let primary = |pair| parse_comparison_expression(pair);
 
     let infix = |lhs: TeraResult<Expr>, op: Pair<Rule>, rhs: TeraResult<Expr>| {
-        Ok(Expr::new(ExprVal::Logic(LogicExpr {
+        Ok(Expr::new(ExprVal::Logic(Box::new(LogicExpr {
             lhs: Box::new(lhs?),
             operator: match op.as_rule() {
                 Rule::op_lt => LogicOperator::Lt,
@@ -403,7 +405,7 @@ fn parse_comparison_expression(pair: Pair<Rule>) -> TeraResult<Expr> {
                 _ => unreachable!(),
             },
             rhs: Box::new(rhs?),
-        })))
+        }))))
     };
 
     let expr = match pair.as_rule() {
@@ -441,16 +443,16 @@ fn parse_logic_expr(pair: Pair<Rule>) -> TeraResult<Expr> {
     let primary = |pair: Pair<Rule>| parse_logic_expr(pair);
 
     let infix = |lhs: TeraResult<Expr>, op: Pair<Rule>, rhs: TeraResult<Expr>| match op.as_rule() {
-        Rule::op_or => Ok(Expr::new(ExprVal::Logic(LogicExpr {
+        Rule::op_or => Ok(Expr::new(ExprVal::Logic(Box::new(LogicExpr {
             lhs: Box::new(lhs?),
             operator: LogicOperator::Or,
             rhs: Box::new(rhs?),
-        }))),
-        Rule::op_and => Ok(Expr::new(ExprVal::Logic(LogicExpr {
+        })))),
+        Rule::op_and => Ok(Expr::new(ExprVal::Logic(Box::new(LogicExpr {
             lhs: Box::new(lhs?),
             operator: LogicOperator::And,
             rhs: Box::new(rhs?),
-        }))),
+        })))),
         _ => unreachable!(
             "{:?} not supposed to get there (infix of logic_expression)!",
             op.as_rule()
@@ -628,7 +630,7 @@ fn parse_set_tag(pair: Pair<Rule>, global: bool) -> TeraResult<Node> {
         }
     }
 
-    Ok(Node::Set(ws, Set { key: key.unwrap(), value: expr.unwrap(), global }))
+    Ok(Node::Set(ws, Box::new(Set { key: key.unwrap(), value: expr.unwrap(), global })))
 }
 
 fn parse_raw_tag(pair: Pair<Rule>) -> Node {
@@ -835,7 +837,7 @@ fn parse_macro_definition(pair: Pair<Rule>) -> TeraResult<Node> {
         }
     }
 
-    Ok(Node::MacroDefinition(start_ws, MacroDefinition { name, args, body }, end_ws))
+    Ok(Node::MacroDefinition(start_ws, Box::new(MacroDefinition { name, args, body }), end_ws))
 }
 
 fn parse_forloop(pair: Pair<Rule>) -> TeraResult<Node> {
@@ -901,7 +903,7 @@ fn parse_forloop(pair: Pair<Rule>) -> TeraResult<Node> {
 
     Ok(Node::Forloop(
         start_ws,
-        Forloop { key, value: value.unwrap(), container: container.unwrap(), body, empty_body },
+        Box::new(Forloop { key, value: value.unwrap(), container: container.unwrap(), body, empty_body }),
         end_ws,
     ))
 }

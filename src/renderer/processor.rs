@@ -162,7 +162,7 @@ impl<'a> Processor<'a> {
     fn render_for_loop(&mut self, for_loop: &'a Forloop, write: &mut impl Write) -> Result<()> {
         let container_name = match for_loop.container.val {
             ExprVal::Ident(ref ident) => ident,
-            ExprVal::FunctionCall(FunctionCall { ref name, .. }) => name,
+            ExprVal::FunctionCall(ref fn_call) => &fn_call.name,
             ExprVal::Array(_) => "an array literal",
             _ => return Err(Error::msg(format!(
                 "Forloop containers have to be an ident or a function call (tried to iterate on '{:?}')",
@@ -579,7 +579,8 @@ impl<'a> Processor<'a> {
 
     fn eval_as_bool(&mut self, bool_expr: &'a Expr) -> Result<bool> {
         let res = match bool_expr.val {
-            ExprVal::Logic(LogicExpr { ref lhs, ref rhs, ref operator }) => {
+            ExprVal::Logic(ref logic_expr) => {
+                let LogicExpr { ref lhs, ref rhs, ref operator } = **logic_expr;
                 match *operator {
                     LogicOperator::Or => self.eval_as_bool(lhs)? || self.eval_as_bool(rhs)?,
                     LogicOperator::And => self.eval_as_bool(lhs)? && self.eval_as_bool(rhs)?,
@@ -715,7 +716,8 @@ impl<'a> Processor<'a> {
             }
             ExprVal::Int(val) => Some(Number::from(val)),
             ExprVal::Float(val) => Some(Number::from_f64(val).unwrap()),
-            ExprVal::Math(MathExpr { ref lhs, ref rhs, ref operator }) => {
+            ExprVal::Math(ref math_expr) => {
+                let MathExpr { ref lhs, ref rhs, ref operator } = **math_expr;
                 let (l, r) = match (self.eval_expr_as_number(lhs)?, self.eval_expr_as_number(rhs)?)
                 {
                     (Some(l), Some(r)) => (l, r),

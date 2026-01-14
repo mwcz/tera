@@ -87,7 +87,8 @@ impl Template {
                             macro_def.name
                         )));
                     }
-                    macros.insert(macro_def.name.clone(), macro_def.clone());
+                    // Dereference the Box to store the MacroDefinition directly
+                    macros.insert(macro_def.name.clone(), (**macro_def).clone());
                 }
                 Node::ImportMacro(_, ref tpl_name, ref namespace) => {
                     imported_macro_files.push((tpl_name.to_string(), namespace.to_string()));

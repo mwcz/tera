@@ -160,16 +160,17 @@ pub enum ExprVal {
     Float(f64),
     Bool(bool),
     Ident(String),
-    Math(MathExpr),
-    Logic(LogicExpr),
-    Test(Test),
-    MacroCall(MacroCall),
-    FunctionCall(FunctionCall),
+    // Boxed variants to reduce enum size (these contain recursive Expr types)
+    Math(Box<MathExpr>),
+    Logic(Box<LogicExpr>),
+    Test(Box<Test>),
+    MacroCall(Box<MacroCall>),
+    FunctionCall(Box<FunctionCall>),
     // A vec of Expr, not ExprVal since filters are allowed
     // on values inside arrays
     Array(Vec<Expr>),
-    StringConcat(StringConcat),
-    In(In),
+    StringConcat(Box<StringConcat>),
+    In(Box<In>),
 }
 
 /// An expression is a value that can be negated and followed by
@@ -318,8 +319,8 @@ pub enum Node {
     Text(String),
     /// A `{{ }}` block
     VariableBlock(WS, Expr),
-    /// A `{% macro hello() %}...{% endmacro %}`
-    MacroDefinition(WS, MacroDefinition, WS),
+    /// A `{% macro hello() %}...{% endmacro %}` - Boxed to reduce Node enum size
+    MacroDefinition(WS, Box<MacroDefinition>, WS),
 
     /// The `{% extends "blabla.html" %}` node, contains the template name
     Extends(WS, String),
@@ -327,8 +328,8 @@ pub enum Node {
     Include(WS, Vec<String>, bool),
     /// The `{% import "macros.html" as macros %}`
     ImportMacro(WS, String, String),
-    /// The `{% set val = something %}` tag
-    Set(WS, Set),
+    /// The `{% set val = something %}` tag - Boxed to reduce Node enum size
+    Set(WS, Box<Set>),
 
     /// The text between `{% raw %}` and `{% endraw %}`
     Raw(WS, String, WS),
@@ -337,8 +338,8 @@ pub enum Node {
     FilterSection(WS, FilterSection, WS),
     /// A `{% block name %}...{% endblock %}`
     Block(WS, Block, WS),
-    /// A `{% for i in items %}...{% endfor %}`
-    Forloop(WS, Forloop, WS),
+    /// A `{% for i in items %}...{% endfor %}` - Boxed to reduce Node enum size
+    Forloop(WS, Box<Forloop>, WS),
 
     /// A if/elif/else block, WS for the if/elif/else is directly in the struct
     If(If, WS),
