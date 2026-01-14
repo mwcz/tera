@@ -61,7 +61,7 @@ impl Template {
                             )));
                         }
 
-                        blocks.insert(block.name.to_string(), block.clone());
+                        blocks.insert(block.name.to_string(), (**block).clone());
                         find_blocks(&block.body, blocks)?;
                     }
                     _ => continue,
@@ -87,7 +87,7 @@ impl Template {
                             macro_def.name
                         )));
                     }
-                    macros.insert(macro_def.name.clone(), macro_def.clone());
+                    macros.insert(macro_def.name.clone(), (**macro_def).clone());
                 }
                 Node::ImportMacro(_, ref tpl_name, ref namespace) => {
                     imported_macro_files.push((tpl_name.to_string(), namespace.to_string()));

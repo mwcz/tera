@@ -156,9 +156,10 @@ pub enum ExprVal {
     Ident(String),
     Math(MathExpr),
     Logic(LogicExpr),
-    Test(Test),
-    MacroCall(MacroCall),
-    FunctionCall(FunctionCall),
+    // Box large variants to reduce ExprVal size from 96 bytes to ~48 bytes
+    Test(Box<Test>),
+    MacroCall(Box<MacroCall>),
+    FunctionCall(Box<FunctionCall>),
     // A vec of Expr, not ExprVal since filters are allowed
     // on values inside arrays
     Array(Vec<Expr>),
@@ -313,7 +314,8 @@ pub enum Node {
     /// A `{{ }}` block
     VariableBlock(WS, Expr),
     /// A `{% macro hello() %}...{% endmacro %}`
-    MacroDefinition(WS, MacroDefinition, WS),
+    /// Boxed to reduce Node enum size
+    MacroDefinition(WS, Box<MacroDefinition>, WS),
 
     /// The `{% extends "blabla.html" %}` node, contains the template name
     Extends(WS, String),
@@ -328,11 +330,14 @@ pub enum Node {
     Raw(WS, String, WS),
 
     /// A filter section node `{{ filter name(param="value") }} content {{ endfilter }}`
-    FilterSection(WS, FilterSection, WS),
+    /// Boxed to reduce Node enum size
+    FilterSection(WS, Box<FilterSection>, WS),
     /// A `{% block name %}...{% endblock %}`
-    Block(WS, Block, WS),
+    /// Boxed to reduce Node enum size
+    Block(WS, Box<Block>, WS),
     /// A `{% for i in items %}...{% endfor %}`
-    Forloop(WS, Forloop, WS),
+    /// Boxed to reduce Node enum size (Forloop is 224 bytes)
+    Forloop(WS, Box<Forloop>, WS),
 
     /// A if/elif/else block, WS for the if/elif/else is directly in the struct
     If(If, WS),

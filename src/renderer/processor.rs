@@ -160,9 +160,9 @@ impl<'a> Processor<'a> {
     }
 
     fn render_for_loop(&mut self, for_loop: &'a Forloop, write: &mut impl Write) -> Result<()> {
-        let container_name = match for_loop.container.val {
+        let container_name: &str = match for_loop.container.val {
             ExprVal::Ident(ref ident) => ident,
-            ExprVal::FunctionCall(FunctionCall { ref name, .. }) => name,
+            ExprVal::FunctionCall(ref fn_call) => &fn_call.name,
             ExprVal::Array(_) => "an array literal",
             _ => return Err(Error::msg(format!(
                 "Forloop containers have to be an ident or a function call (tried to iterate on '{:?}')",
@@ -960,7 +960,8 @@ impl<'a> Processor<'a> {
             Node::Text(ref s) | Node::Raw(_, ref s, _) => write!(write, "{}", s)?,
             Node::VariableBlock(_, ref expr) => self.eval_expression(expr)?.render(write)?,
             Node::Set(_, ref set) => self.eval_set(set)?,
-            Node::FilterSection(_, FilterSection { ref filter, ref body }, _) => {
+            Node::FilterSection(_, ref filter_section, _) => {
+                let FilterSection { ref filter, ref body } = **filter_section;
                 let body = render_to_string(
                     || format!("filter {}", filter.name),
                     |w| self.render_body(body, w),

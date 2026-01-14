@@ -22,6 +22,8 @@ mod whitespace;
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod sizes;
 
 use self::ast::*;
 pub use self::whitespace::remove_whitespace;
@@ -198,7 +200,7 @@ fn parse_string_concat(pair: Pair<Rule>) -> TeraResult<ExprVal> {
                     values.push(ExprVal::String(current_str));
                     current_str = String::new();
                 }
-                values.push(ExprVal::FunctionCall(parse_fn_call(p)?))
+                values.push(ExprVal::FunctionCall(Box::new(parse_fn_call(p)?)))
             }
             _ => unreachable!("Got {:?} in parse_string_concat", p),
         };
@@ -252,14 +254,14 @@ fn parse_basic_expression(pair: Pair<Rule>) -> TeraResult<ExprVal> {
             "False" => ExprVal::Bool(false),
             _ => unreachable!(),
         },
-        Rule::test => ExprVal::Test(parse_test(pair)?),
+        Rule::test => ExprVal::Test(Box::new(parse_test(pair)?)),
         Rule::test_not => {
             let mut test = parse_test(pair)?;
             test.negated = true;
-            ExprVal::Test(test)
+            ExprVal::Test(Box::new(test))
         }
-        Rule::fn_call => ExprVal::FunctionCall(parse_fn_call(pair)?),
-        Rule::macro_call => ExprVal::MacroCall(parse_macro_call(pair)?),
+        Rule::fn_call => ExprVal::FunctionCall(Box::new(parse_fn_call(pair)?)),
+        Rule::macro_call => ExprVal::MacroCall(Box::new(parse_macro_call(pair)?)),
         Rule::dotted_square_bracket_ident => ExprVal::Ident(pair.as_str().to_string()),
         Rule::basic_expr => {
             MATH_PARSER.map_primary(primary).map_infix(infix).parse(pair.into_inner())?
@@ -709,7 +711,7 @@ fn parse_filter_section(pair: Pair<Rule>) -> TeraResult<Node> {
             _ => unreachable!("unexpected {:?} rule in parse_filter_section", p.as_rule()),
         };
     }
-    Ok(Node::FilterSection(start_ws, FilterSection { filter: filter.unwrap(), body }, end_ws))
+    Ok(Node::FilterSection(start_ws, Box::new(FilterSection { filter: filter.unwrap(), body }), end_ws))
 }
 
 fn parse_block(pair: Pair<Rule>) -> TeraResult<Node> {
@@ -745,7 +747,7 @@ fn parse_block(pair: Pair<Rule>) -> TeraResult<Node> {
         };
     }
 
-    Ok(Node::Block(start_ws, Block { name: name.unwrap(), body }, end_ws))
+    Ok(Node::Block(start_ws, Box::new(Block { name: name.unwrap(), body }), end_ws))
 }
 
 fn parse_macro_arg(p: Pair<Rule>) -> TeraResult<ExprVal> {
@@ -837,7 +839,7 @@ fn parse_macro_definition(pair: Pair<Rule>) -> TeraResult<Node> {
         }
     }
 
-    Ok(Node::MacroDefinition(start_ws, MacroDefinition { name, args, body }, end_ws))
+    Ok(Node::MacroDefinition(start_ws, Box::new(MacroDefinition { name, args, body }), end_ws))
 }
 
 fn parse_forloop(pair: Pair<Rule>) -> TeraResult<Node> {
@@ -903,7 +905,7 @@ fn parse_forloop(pair: Pair<Rule>) -> TeraResult<Node> {
 
     Ok(Node::Forloop(
         start_ws,
-        Forloop { key, value: value.unwrap(), container: container.unwrap(), body, empty_body },
+        Box::new(Forloop { key, value: value.unwrap(), container: container.unwrap(), body, empty_body }),
         end_ws,
     ))
 }

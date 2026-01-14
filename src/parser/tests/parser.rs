@@ -326,12 +326,12 @@ fn parse_test() {
         ast[0],
         Node::VariableBlock(
             WS::default(),
-            Expr::new(ExprVal::Test(Test {
+            Expr::new(ExprVal::Test(Box::new(Test {
                 ident: "a".to_string(),
                 negated: false,
                 name: "divisibleby".to_string(),
                 args: vec![Expr::new(ExprVal::Int(2))]
-            }))
+            })))
         )
     );
 }
@@ -391,12 +391,12 @@ fn parse_variable_tag_simple_test() {
         ast[0],
         Node::VariableBlock(
             WS::default(),
-            Expr::new(ExprVal::Test(Test {
+            Expr::new(ExprVal::Test(Box::new(Test {
                 ident: "id".to_string(),
                 negated: false,
                 name: "defined".to_string(),
                 args: vec![],
-            },))
+            })))
         )
     );
 }
@@ -408,12 +408,12 @@ fn parse_variable_tag_simple_negated_test() {
         ast[0],
         Node::VariableBlock(
             WS::default(),
-            Expr::new(ExprVal::Test(Test {
+            Expr::new(ExprVal::Test(Box::new(Test {
                 ident: "id".to_string(),
                 negated: true,
                 name: "defined".to_string(),
                 args: vec![],
-            },))
+            })))
         )
     );
 }
@@ -426,12 +426,12 @@ fn parse_variable_tag_test_as_expression() {
         Node::VariableBlock(
             WS::default(),
             Expr::new(ExprVal::Logic(LogicExpr {
-                lhs: Box::new(Expr::new(ExprVal::Test(Test {
+                lhs: Box::new(Expr::new(ExprVal::Test(Box::new(Test {
                     ident: "user".to_string(),
                     negated: false,
                     name: "defined".to_string(),
                     args: vec![],
-                },))),
+                })))),
                 operator: LogicOperator::And,
                 rhs: Box::new(Expr::new(ExprVal::Ident("user.admin".to_string()))),
             },))
@@ -449,11 +449,11 @@ fn parse_variable_tag_macro_call() {
         ast[0],
         Node::VariableBlock(
             WS::default(),
-            Expr::new(ExprVal::MacroCall(MacroCall {
+            Expr::new(ExprVal::MacroCall(Box::new(MacroCall {
                 namespace: "macros".to_string(),
                 name: "get_time".to_string(),
                 args,
-            },)),
+            }))),
         )
     );
 }
@@ -467,17 +467,17 @@ fn parse_allow_block_in_filter_section() {
         ast[0],
         Node::FilterSection(
             WS::default(),
-            FilterSection {
+            Box::new(FilterSection {
                 filter: FunctionCall { name: "upper".to_owned(), args: HashMap::default() },
                 body: vec![Node::Block(
                     WS::default(),
-                    Block {
+                    Box::new(Block {
                         name: "content".to_owned(),
                         body: vec![Node::Text("Hello".to_owned())]
-                    },
+                    }),
                     WS::default(),
                 )],
-            },
+            }),
             WS::default(),
         )
     );
@@ -497,11 +497,11 @@ fn parse_variable_tag_macro_call_with_array() {
         ast[0],
         Node::VariableBlock(
             WS::default(),
-            Expr::new(ExprVal::MacroCall(MacroCall {
+            Expr::new(ExprVal::MacroCall(Box::new(MacroCall {
                 namespace: "macros".to_string(),
                 name: "get_time".to_string(),
                 args,
-            },))
+            })))
         )
     );
 }
@@ -523,11 +523,11 @@ fn parse_variable_tag_macro_call_with_array_with_filters() {
         ast[0],
         Node::VariableBlock(
             WS::default(),
-            Expr::new(ExprVal::MacroCall(MacroCall {
+            Expr::new(ExprVal::MacroCall(Box::new(MacroCall {
                 namespace: "macros".to_string(),
                 name: "get_time".to_string(),
                 args,
-            },))
+            })))
         )
     );
 }
@@ -543,11 +543,11 @@ fn parse_variable_tag_macro_call_with_filter() {
         Node::VariableBlock(
             WS::default(),
             Expr::with_filters(
-                ExprVal::MacroCall(MacroCall {
+                ExprVal::MacroCall(Box::new(MacroCall {
                     namespace: "macros".to_string(),
                     name: "get_time".to_string(),
                     args,
-                },),
+                })),
                 vec![FunctionCall { name: "round".to_string(), args: HashMap::new() },],
             )
         )
@@ -564,7 +564,7 @@ fn parse_variable_tag_global_function() {
         ast[0],
         Node::VariableBlock(
             WS::default(),
-            Expr::new(ExprVal::FunctionCall(FunctionCall { name: "get_time".to_string(), args },))
+            Expr::new(ExprVal::FunctionCall(Box::new(FunctionCall { name: "get_time".to_string(), args })))
         )
     );
 }
@@ -618,7 +618,7 @@ fn parse_variable_tag_global_function_with_filter() {
         Node::VariableBlock(
             WS::default(),
             Expr::with_filters(
-                ExprVal::FunctionCall(FunctionCall { name: "get_time".to_string(), args },),
+                ExprVal::FunctionCall(Box::new(FunctionCall { name: "get_time".to_string(), args })),
                 vec![
                     FunctionCall { name: "round".to_string(), args: HashMap::new() },
                     FunctionCall { name: "upper".to_string(), args: HashMap::new() },
@@ -659,11 +659,11 @@ fn parse_set_tag_macro_call() {
             WS::default(),
             Set {
                 key: "hello".to_string(),
-                value: Expr::new(ExprVal::MacroCall(MacroCall {
+                value: Expr::new(ExprVal::MacroCall(Box::new(MacroCall {
                     namespace: "macros".to_string(),
                     name: "something".to_string(),
                     args: HashMap::new(),
-                },)),
+                }))),
                 global: false,
             },
         )
@@ -679,10 +679,10 @@ fn parse_set_tag_fn_call() {
             WS::default(),
             Set {
                 key: "hello".to_string(),
-                value: Expr::new(ExprVal::FunctionCall(FunctionCall {
+                value: Expr::new(ExprVal::FunctionCall(Box::new(FunctionCall {
                     name: "utcnow".to_string(),
                     args: HashMap::new(),
-                },)),
+                }))),
                 global: false,
             },
         )
@@ -741,10 +741,10 @@ fn parse_set_global_tag() {
             WS::default(),
             Set {
                 key: "hello".to_string(),
-                value: Expr::new(ExprVal::FunctionCall(FunctionCall {
+                value: Expr::new(ExprVal::FunctionCall(Box::new(FunctionCall {
                     name: "utcnow".to_string(),
                     args: HashMap::new(),
-                },)),
+                }))),
                 global: true,
             },
         )
@@ -781,10 +781,10 @@ fn parse_filter_section_without_args() {
         ast[0],
         Node::FilterSection(
             start_ws,
-            FilterSection {
+            Box::new(FilterSection {
                 filter: FunctionCall { name: "upper".to_string(), args: HashMap::new() },
                 body: vec![Node::Text("A".to_string())],
-            },
+            }),
             end_ws,
         )
     );
@@ -803,10 +803,10 @@ fn parse_filter_section_with_args() {
         ast[0],
         Node::FilterSection(
             start_ws,
-            FilterSection {
+            Box::new(FilterSection {
                 filter: FunctionCall { name: "upper".to_string(), args },
                 body: vec![Node::Text("A".to_string())],
-            },
+            }),
             end_ws,
         )
     );
@@ -820,14 +820,14 @@ fn parse_filter_section_preserves_ws() {
         ast[0],
         Node::FilterSection(
             WS::default(),
-            FilterSection {
+            Box::new(FilterSection {
                 filter: FunctionCall { name: "upper".to_string(), args: HashMap::new() },
                 body: vec![
                     Node::Text("  ".to_string()),
                     Node::VariableBlock(WS::default(), Expr::new(ExprVal::Ident("a".to_string()))),
                     Node::Text("  B  ".to_string())
                 ]
-            },
+            }),
             WS::default(),
         )
     );
@@ -843,10 +843,10 @@ fn parse_block() {
         ast[0],
         Node::Block(
             start_ws,
-            Block {
+            Box::new(Block {
                 name: "hello".to_string(),
                 body: vec![Node::Super, Node::Text(" hey".to_string())],
-            },
+            }),
             end_ws,
         )
     );
@@ -864,14 +864,14 @@ fn parse_simple_macro_definition() {
         ast[0],
         Node::MacroDefinition(
             WS::default(),
-            MacroDefinition {
+            Box::new(MacroDefinition {
                 name: "hello".to_string(),
                 args,
                 body: vec![
                     Node::Text("A: ".to_string()),
                     Node::VariableBlock(WS::default(), Expr::new(ExprVal::Ident("a".to_string()))),
                 ],
-            },
+            }),
             WS::default(),
         )
     );
@@ -887,7 +887,7 @@ fn parse_value_forloop() {
         ast[0],
         Node::Forloop(
             start_ws,
-            Forloop {
+            Box::new(Forloop {
                 key: None,
                 value: "item".to_string(),
                 container: Expr::with_filters(
@@ -896,7 +896,7 @@ fn parse_value_forloop() {
                 ),
                 body: vec![Node::Text("A".to_string())],
                 empty_body: None,
-            },
+            }),
             end_ws,
         )
     );
@@ -912,16 +912,16 @@ fn parse_key_value_forloop() {
         ast[0],
         Node::Forloop(
             start_ws,
-            Forloop {
+            Box::new(Forloop {
                 key: Some("key".to_string()),
                 value: "item".to_string(),
-                container: Expr::new(ExprVal::FunctionCall(FunctionCall {
+                container: Expr::new(ExprVal::FunctionCall(Box::new(FunctionCall {
                     name: "get_map".to_string(),
                     args: HashMap::new(),
-                },)),
+                }))),
                 body: vec![Node::Text("A".to_string())],
                 empty_body: None,
-            },
+            }),
             end_ws,
         )
     );
@@ -937,7 +937,7 @@ fn parse_value_forloop_array() {
         ast[0],
         Node::Forloop(
             start_ws,
-            Forloop {
+            Box::new(Forloop {
                 key: None,
                 value: "item".to_string(),
                 container: Expr::new(ExprVal::Array(vec![
@@ -946,7 +946,7 @@ fn parse_value_forloop_array() {
                 ])),
                 body: vec![Node::Text("A".to_string())],
                 empty_body: None,
-            },
+            }),
             end_ws,
         )
     );
@@ -962,7 +962,7 @@ fn parse_value_forloop_array_with_filter() {
         ast[0],
         Node::Forloop(
             start_ws,
-            Forloop {
+            Box::new(Forloop {
                 key: None,
                 value: "item".to_string(),
                 container: Expr::with_filters(
@@ -971,7 +971,7 @@ fn parse_value_forloop_array_with_filter() {
                 ),
                 body: vec![Node::Text("A".to_string())],
                 empty_body: None,
-            },
+            }),
             end_ws,
         )
     );
@@ -987,7 +987,7 @@ fn parse_value_forloop_empty() {
         ast[0],
         Node::Forloop(
             start_ws,
-            Forloop {
+            Box::new(Forloop {
                 key: None,
                 value: "item".to_string(),
                 container: Expr::new(ExprVal::Array(vec![
@@ -996,7 +996,7 @@ fn parse_value_forloop_empty() {
                 ])),
                 body: vec![Node::Text("A".to_string())],
                 empty_body: Some(vec![Node::Text("B".to_string())]),
-            },
+            }),
             end_ws,
         )
     );
@@ -1047,13 +1047,13 @@ fn parse_break() {
         ast[0],
         Node::Forloop(
             for_ws,
-            Forloop {
+            Box::new(Forloop {
                 key: None,
                 value: "item".to_string(),
                 container: Expr::new(ExprVal::Ident("items".to_string())),
                 body: vec![Node::Break(WS { left: false, right: true }),],
                 empty_body: None,
-            },
+            }),
             for_ws,
         )
     );
@@ -1067,13 +1067,13 @@ fn parse_continue() {
         ast[0],
         Node::Forloop(
             for_ws,
-            Forloop {
+            Box::new(Forloop {
                 key: None,
                 value: "item".to_string(),
                 container: Expr::new(ExprVal::Ident("items".to_string())),
                 body: vec![Node::Continue(WS { left: false, right: true }),],
                 empty_body: None,
-            },
+            }),
             for_ws,
         )
     );

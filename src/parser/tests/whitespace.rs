@@ -65,7 +65,7 @@ fn handle_ws_both_sides_for_macro_definitions() {
     let end_ws = WS { left: true, right: true };
     let ast = vec![Node::MacroDefinition(
         start_ws,
-        MacroDefinition {
+        Box::new(MacroDefinition {
             name: "something".to_string(),
             args: HashMap::new(),
             body: vec![
@@ -73,7 +73,7 @@ fn handle_ws_both_sides_for_macro_definitions() {
                 Node::Text("hey".to_string()),
                 Node::Text("  ".to_string()),
             ],
-        },
+        }),
         end_ws,
     )];
 
@@ -81,11 +81,11 @@ fn handle_ws_both_sides_for_macro_definitions() {
         remove_whitespace(ast, None),
         vec![Node::MacroDefinition(
             start_ws,
-            MacroDefinition {
+            Box::new(MacroDefinition {
                 name: "something".to_string(),
                 args: HashMap::new(),
                 body: vec![Node::Text("hey".to_string())],
-            },
+            }),
             end_ws,
         ),]
     );
@@ -98,14 +98,14 @@ fn handle_ws_both_sides_for_forloop_tag_and_remove_empty_node() {
     let ast = vec![
         Node::Forloop(
             start_ws,
-            Forloop {
+            Box::new(Forloop {
                 key: None,
                 value: "item".to_string(),
                 container: Expr::new(ExprVal::Int(1)),
                 // not valid but we don't care about it here
                 body: vec![Node::Text("   ".to_string()), Node::Text("hey   ".to_string())],
                 empty_body: None,
-            },
+            }),
             end_ws,
         ),
         Node::Text("  hey".to_string()),
@@ -116,14 +116,14 @@ fn handle_ws_both_sides_for_forloop_tag_and_remove_empty_node() {
         vec![
             Node::Forloop(
                 start_ws,
-                Forloop {
+                Box::new(Forloop {
                     key: None,
                     value: "item".to_string(),
                     container: Expr::new(ExprVal::Int(1)),
                     // not valid but we don't care about it here
                     body: vec![Node::Text("hey".to_string())],
                     empty_body: None,
-                },
+                }),
                 end_ws,
             ),
             Node::Text("hey".to_string()),
